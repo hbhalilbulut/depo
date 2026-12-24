@@ -15,21 +15,26 @@ jobs:
       - name: Extract ZIP
         run: |
           ZIP=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
+
           if [ -z "$ZIP" ]; then
-            echo "ZIP bulunamadi"
+            echo "HATA: ZIP dosyasi bulunamadi!"
             exit 1
           fi
-          mkdir project
+
+          echo "ZIP bulundu: $ZIP"
+          mkdir -p project
           unzip -o "$ZIP" -d project
 
       - name: Find Android project
         run: |
           SETTINGS=$(find project \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
+
           if [ -z "$SETTINGS" ]; then
-            echo "Gradle settings dosyasi bulunamadi"
-            find project -maxdepth 4 -type f
+            echo "HATA: Gradle settings dosyasi bulunamadi!"
+            find project -maxdepth 5 -type f
             exit 1
           fi
+
           PROJECT_DIR=$(dirname "$SETTINGS")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Android project: $PROJECT_DIR"
@@ -44,17 +49,25 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls "$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms" || true
+
+          if [ -z "$ANDROID_HOME" ]; then
+            echo "HATA: Android SDK yolu bulunamadi!"
+            exit 1
+          fi
+
+          ls -la "$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/platforms" || true
 
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
+
           if [ ! -f gradlew ]; then
-            echo "gradlew dosyasi bulunamadi"
+            echo "HATA: gradlew dosyasi bulunamadi!"
             ls -la
             exit 1
           fi
+
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
