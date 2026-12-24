@@ -1,0 +1,54 @@
+
+name: Build Status Alarm Bar APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          ZIP=$(find . -maxdepth 1 -iname "*.zip" | head -1)
+          if [ -z "$ZIP" ]; then
+            echo "ZIP bulunamadi"
+            exit 1
+          fi
+          mkdir project
+          unzip -o "$ZIP" -d project
+
+      - name: Find Android project
+        run: |
+          SETTINGS=$(find project -name settings.gradle.kts -o -name settings.gradle | head -1)
+          if [ -z "$SETTINGS" ]; then
+            echo "Gradle settings dosyasi bulunamadi"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> $GITHUB_ENV
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Status-Alarm-Bar-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
