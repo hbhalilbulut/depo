@@ -24,12 +24,12 @@ jobs:
 
       - name: Find Android project
         run: |
-          SETTINGS=$(find project -name settings.gradle.kts -o -name settings.gradle | head -1)
+          SETTINGS=$(find project \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)
           if [ -z "$SETTINGS" ]; then
             echo "Gradle settings dosyasi bulunamadi"
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> $GITHUB_ENV
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -38,7 +38,9 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Build APK
         run: |
